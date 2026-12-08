@@ -66,7 +66,7 @@ while True:
             hn=handedness[0].category_name
 
 
-
+            #all of this bs because of mediapipe new update holy fuck
 
             height,width,_=frame.shape
             for start,end in connections:
