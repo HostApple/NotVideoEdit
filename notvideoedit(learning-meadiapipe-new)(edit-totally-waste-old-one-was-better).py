@@ -190,4 +190,6 @@ hand.close()
 camera.release()
 cv2.destroyAllWindows()
 
-            
+
+
+         # git intial commit becuase i screwed up   

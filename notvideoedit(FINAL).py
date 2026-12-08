@@ -103,7 +103,7 @@ def calc_palm(hlms,width,height):
 
 def smoothPT(pointkey,rx,ry):
     if pointkey not in smoothP:
-        smoothP[pointkey]=(float(rx),float(ry))
+        smoothP[pointkey]=(float(rx),float(ry)) #why did i use float ? 
 
 
 

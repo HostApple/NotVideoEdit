@@ -225,4 +225,5 @@ glasses_xy=[320,420]
 #finger triggers , left right hand etc . 
 
 
-# i think im ready to start my project
+# i think im ready to start my project . 
+# git intial commit becuase i screwed up
