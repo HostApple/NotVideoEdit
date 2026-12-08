@@ -6,8 +6,13 @@ import cv2
 
 
 try: 
-    import mediapipe.python.solutions.face_mesh as mfm
+    import mediapipe.python.solutions.face_mesh as mfm   #uses mediapipe 0.10.21 because its simpler and easier
+
     import mediapipe.python.solutions.hands as mh
+
+    #these fallbacks should not fail because inside the venv i installed 0.10.21 of mediapipe 
+    # if it fails then its over 
+    
 
 except ImportError:
     mh=mp.solutions.hands
@@ -89,3 +94,36 @@ def calc_palm(hlms,width,height):
     cx=sum(hlms.landmark[i].x for i in knuck)/len(knuck)
     cy=sum(hlms.landmark[i].y for i in knuck)/len(knuck)
     return int(cx*width),int(cy*height)
+
+
+
+
+
+
+
+def smoothPT(pointkey,rx,ry):
+    if pointkey not in smoothP:
+        smoothP[pointkey]=(float(rx),float(ry))
+
+
+
+
+
+
+
+
+        ox,oy=smoothP[pointkey]
+        nx=ox*(1-smoothF)+rx*smoothF
+        ny=oy*(1-smoothF)+ry*smoothF
+        smoothP[pointkey]=(nx,ny)
+        return int(nx),int(ny)
+
+
+
+
+
+
+
+
+
+#time to code the coolest glasses yoe've ever seen
