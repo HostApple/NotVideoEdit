@@ -64,7 +64,7 @@ colors= {# this is supposed to be a more efficient way . to write i just need to
 coolglasses={
     "position":[320,240],
     "rotation":0,
-    "zoom":1
+    "zoom":1 # depends on distance and eye
 }
 
 is_pinching=False   
