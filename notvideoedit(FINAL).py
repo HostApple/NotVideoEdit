@@ -19,7 +19,7 @@ except ImportError:
     mfm=mp.solutions.face_mesh
 
 
-hnds=mh.HANDS(
+hnds=mh.Hands(
     max_num_hands=2,                       # max_num_hands and stuff are mediapipe functions so i cant change em . i learnt it in the other python file
     min_detection_confidence=0.7,
     min_tracking_confidence=0.7
@@ -31,6 +31,9 @@ fm=mfm.FaceMesh(
 )
 
 camera=cv2.VideoCapture(0) # here 0 just means webcam , if i put a link it would be a picture if im not worng
+if not camera.isOpened():
+       print("fix yo cam bluddiddy")
+       exit()
 
 
 #the title of the window 
@@ -88,11 +91,23 @@ bannerTi=0
 
 
 # getting the palm center and nuckls to track and deploy the efefct
+def check_fist(hand_landmarks):
+    finger_tips = [8, 12, 16, 20]
+    finger_pips = [6, 10, 14, 18]
+    folded = sum(
+        1
+        for tip, pip in zip(finger_tips, finger_pips)
+        if hand_landmarks.landmark[tip].y > hand_landmarks.landmark[pip].y
+    )
+    return folded >= 4
 
-def calc_palm(hlms,width,height):
+
+
+
+def calc_palm(hand_landmarks,width,height):
     knuck=[0,5,9,13,17]
-    cx=sum(hlms.landmark[i].x for i in knuck)/len(knuck)
-    cy=sum(hlms.landmark[i].y for i in knuck)/len(knuck)
+    cx=sum(hand_landmarks.landmark[i].x for i in knuck)/len(knuck)
+    cy=sum(hand_landmarks.landmark[i].y for i in knuck)/len(knuck)
     return int(cx*width),int(cy*height)
 
 
@@ -103,7 +118,8 @@ def calc_palm(hlms,width,height):
 
 def smoothPT(pointkey,rx,ry):
     if pointkey not in smoothP:
-        smoothP[pointkey]=(float(rx),float(ry)) #why did i use float ? 
+        smoothP[pointkey]=(float(rx),float(ry)) #why did i use float ? its because my coords contain decimal values
+
 
 
 
@@ -174,10 +190,10 @@ def draw_glasses(img,pos,angle,scale=1):
 
 
 
-    cv2.polylines(img,[leftlens],True,colors("gold"),3,cv2.LINE_AA)
-    cv2.polylines(img,[rightlens],True,colors("gold"),3,cv2.LINE_AA)
-    cv2.line(img,rot_p(-10,-18),rot_p(10,-18),colors("gold"),3,cv2.LINE_AA)
-    cv2.line(img,rot_p(-8,-10),rot_p(8,-10),colors("gold"),2,cv2.LINE_AA)
+    cv2.polylines(img,[leftlens],True,colors["gold"],3,cv2.LINE_AA)
+    cv2.polylines(img,[rightlens],True,colors["gold"],3,cv2.LINE_AA)
+    cv2.line(img,rot_p(-10,-18),rot_p(10,-18),colors["gold"],3,cv2.LINE_AA)
+    cv2.line(img,rot_p(-8,-10),rot_p(8,-10),colors["gold"],2,cv2.LINE_AA)
     cv2.line(img,rot_p(-48,-12),rot_p(-28,15),(255,255,255),2,cv2.LINE_AA)
     cv2.line(img,rot_p(18,-12),rot_p(38,15),(255,255,255),2,cv2.LINE_AA)
 
@@ -190,7 +206,11 @@ def draw_glasses(img,pos,angle,scale=1):
 #each effect will have different parts 
 #ill add more memes like gazi did on her project :3
 
-
+sepiaMatrix=np.array([
+       [0.272, 0.534, 0.131],
+       [0.349, 0.686, 0.168],
+       [0.393, 0.769, 0.189]
+], dtype=np.float32)
 def doeffect(src,fx_id):
     if fx_id==0:
         return cv2.bitwise_not(src)# NOT GATES FUH NAH
@@ -200,7 +220,7 @@ def doeffect(src,fx_id):
     elif fx_id==2:
         edges=cv2.Canny(src,70,150)
         ebgr=cv2.cvtColor(edges, cv2.COLOR_GRAY2BGR)
-        ebgr[edges>0]=colors("gold")
+        ebgr[edges>0]=colors["gold"]
         return ebgr
 
 
@@ -216,14 +236,7 @@ def doeffect(src,fx_id):
 
 
     elif fx_id==4:
-        sepia=np.array(
-            [
-                [0.272, 0.534, 0.131],
-                [0.349, 0.686, 0.168],
-                [0.393, 0.769, 0.189],
-            ]
-        )
-        v=cv2.transform(src,sepia)
+        v=cv2.transform(src,sepiaMatrix)
         return np.clip(v,0,255).astype(np.uint8)
     #time for blur heuahuaehahahhahhahhha mewo
     elif fx_id==5:
@@ -250,13 +263,184 @@ def doeffect(src,fx_id):
     # also why is it 13C in Bangladesh bro ts is nerfing me from coding
 
     elif fx_id==8:
-        draw_glasses(src,coolglasses)
+        draw_glasses(src,
+                     coolglasses["position"],
+                     coolglasses["rotation"],
+                     coolglasses["zoom"])
         return src
     return src
 
 
 
 
+#tnow the fingertips . so it draws a little skeleton points on fingertips
+
+def dfingertips(img,pt,color):
+    cv2.circle(img,pt,5,color,-1,cv2.LINE_AA)
+    cv2.circle(img,pt,2,(255,255,255),-1,cv2.LINE_AA)
 
 
-    
+def dbracks(img,p1,p2,color):
+    x1,y1=p1
+    x2,y2=p2
+    L=14
+    #simple formula from coordinates . math classes helped me xD
+
+    cv2.line(img,(x1,y1),(x1+L,y1),color,1,cv2.LINE_AA)    
+    cv2.line(img,(x1,y1),(x1,L+y1),color,1,cv2.LINE_AA)    
+    cv2.line(img,(x1,y2),(x1+L,y1),color,1,cv2.LINE_AA) #bottom left corner horizontal line    
+    cv2.line(img,(x2,y1),(x2-L,y1),color,1,cv2.LINE_AA)    
+    cv2.line(img,(x2,y1),(x2,L+y1),color,1,cv2.LINE_AA)    
+    cv2.line(img,(x1,y2),(x1,y2-L),color,1,cv2.LINE_AA)    
+    cv2.line(img,(x2,y2),(x2-L,y2),color,1,cv2.LINE_AA)    
+    cv2.line(img,(x2,y2),(x2,y2-L),color,1,cv2.LINE_AA) 
+
+
+
+
+
+
+
+print("notavideoedit is running :3")
+
+tprev=time.time()
+
+try:
+    while camera.isOpened():
+        rett,frame=camera.read
+        if not rett:
+            print("cam stopped")
+            break
+        frame=cv2.flip(frame,1)# we need flipped because we mog
+
+
+
+
+        h,w=frame.shape[:2] #NEW CONCEPT ( took me around 1.5 hrs to learn this camera look )
+        # i learnt this on another file so i didnt false time this project
+        
+
+        #rgbhueauhahahahah
+        rgb=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)
+        reshand=hnds.process(rgb)
+
+
+
+
+
+
+
+
+        #it applies the effects with doeeffect and curfx
+        display=doeffect(frame.copy(), curfx)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        #hand tracking time 
+        # this version of mediapipe makes it SOO Easier
+
+
+        if reshand.multi_hand_landmarks:
+            for idx,hand_lms in enumerate(reshand.multi_hand_landmarks):
+                if check_fist(hand_lms):
+                    paalm=calc_palm(hand_lms,w,h)# calculats and checks the palm width and height
+
+
+
+
+
+
+                else:
+                    thumbR=(hand_lms.landmark[4].x*w,
+                            hand_lms.landmark[4].y*h)
+                    indexR=(
+                        hand_lms.landmark[8].x*w,
+                        hand_lms.landmark[8].y*h,
+                    )
+
+
+
+
+
+
+
+
+
+
+                    thumbK=f"h{idx}_thumb"
+                    indexK=f"h{idx}_index"
+
+
+                    thumb=smoothPT(thumbK,thumbR[0],thumbR[1])
+                    #colorng the fingertips :3
+                    dfingertips(display,thumb,colors["gold"])
+                    dfingertips(display,thumb,colors["white"])
+
+
+
+
+
+
+
+
+
+        #fps counter / frames 
+        cv2.imshow(title,display)
+        Key=cv2.waitKey(1)&0xFF # 0xFF 255 i did this in my it class too xD
+
+
+
+
+
+
+        if Key ==ord("q"):
+            break
+
+
+        elif ord("1") <= Key <= ord("9"): # i might just add more stuff
+            curfx=Key-ord("1")
+
+
+
+
+
+
+
+
+
+
+
+
+
+finally:
+    camera.release()
+    hnds.close()
+    fm.close()
+    cv2.destroyAllWindows()
+
+
+
+
+
+
