@@ -41,17 +41,17 @@ if not camera.isOpened():
 title="NotVideoEdit"
 cv2.namedWindow(title,cv2.WINDOW_NORMAL)
 effects=[
-    "Inverted"
-    "Heatmap(more like lightmap xD)"
-    "Edgeglow"
-    "Pixl-lol"
-    "Sepia"
-    "Gaus blur"
-    "Glitched"
-    "Night vision(greentheme)"
+    "Inverted",
+    "Heatmap(more like lightmap xD)",
+    "Edgeglow",
+    "Pixl-lol",
+    "Sepia",
+    "Gaus blur",
+    "Glitched",
+    "Night vision(greentheme)",
     "coolest glasses ever"
 ]
-curfx=8
+curfx=9
 fullscreen=False
 ui_hidden=False # this will toggle if i if press a specific button to take screenshots or something like that
 
@@ -288,7 +288,7 @@ def dbracks(img,p1,p2,color):
 
     cv2.line(img,(x1,y1),(x1+L,y1),color,1,cv2.LINE_AA)    
     cv2.line(img,(x1,y1),(x1,L+y1),color,1,cv2.LINE_AA)    
-    cv2.line(img,(x1,y2),(x1+L,y1),color,1,cv2.LINE_AA) #bottom left corner horizontal line    
+    cv2.line(img,(x1,y2),(x1+L,y2),color,1,cv2.LINE_AA) #bottom left corner horizontal line    
     cv2.line(img,(x2,y1),(x2-L,y1),color,1,cv2.LINE_AA)    
     cv2.line(img,(x2,y1),(x2,L+y1),color,1,cv2.LINE_AA)    
     cv2.line(img,(x1,y2),(x1,y2-L),color,1,cv2.LINE_AA)    
@@ -307,7 +307,7 @@ tprev=time.time()
 
 try:
     while camera.isOpened():
-        rett,frame=camera.read
+        rett,frame=camera.read()
         if not rett:
             print("cam stopped")
             break
@@ -393,9 +393,10 @@ try:
 
 
                     thumb=smoothPT(thumbK,thumbR[0],thumbR[1])
+                    index = smoothPT(indexK, indexR[0], indexR[1])
                     #colorng the fingertips :3
                     dfingertips(display,thumb,colors["gold"])
-                    dfingertips(display,thumb,colors["white"])
+                    dfingertips(display,index,colors["neon"])
 
 
 
