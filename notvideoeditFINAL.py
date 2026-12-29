@@ -3,6 +3,7 @@ import time
 import mediapipe as mp
 import numpy as np
 import cv2
+import mediapipe.python.solutions.drawing_utils as du
 
 
 try: 
@@ -51,7 +52,7 @@ effects=[
     "Night vision(greentheme)",
     "coolest glasses ever"
 ]
-curfx=9
+curfx=8
 fullscreen=False
 ui_hidden=False # this will toggle if i if press a specific button to take screenshots or something like that
 
@@ -74,6 +75,19 @@ is_pinching=False
 lockedlyr=[]
 smoothP={}
 smoothF=0.3
+mask_points = []
+drawing_mask = False
+was_pinching = False
+effect_mask = None
+fist_start_time = None
+last_trigger = 0
+banner_txt = ""
+banner_timer = 0
+
+HOLD_LIMIT = 0.85
+COOLDOWN = 0.8
+
+glasses_velocity = 0.35
 
 #timing and the logic behind it 
 tp=0
@@ -128,11 +142,11 @@ def smoothPT(pointkey,rx,ry):
 
 
 
-        ox,oy=smoothP[pointkey]
-        nx=ox*(1-smoothF)+rx*smoothF
-        ny=oy*(1-smoothF)+ry*smoothF
-        smoothP[pointkey]=(nx,ny)
-        return int(nx),int(ny)
+    ox,oy=smoothP[pointkey]
+    nx=ox*(1-smoothF)+rx*smoothF
+    ny=oy*(1-smoothF)+ry*smoothF
+    smoothP[pointkey]=(nx,ny)
+    return int(nx),int(ny)
 
 
 #glasses and stuff
@@ -318,11 +332,13 @@ try:
 
         h,w=frame.shape[:2] #NEW CONCEPT ( took me around 1.5 hrs to learn this camera look )
         # i learnt this on another file so i didnt false time this project
-        
+        if effect_mask is None or effect_mask.shape !=(h,w):
+            effect_mask=np.zeros((h,w),dtype=np.uint8)
 
         #rgbhueauhahahahah
         rgb=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)
-        reshand=hnds.process(rgb)
+        res_hand=hnds.process(rgb)
+        res_face=fm.process(rgb)
 
 
 
@@ -332,7 +348,7 @@ try:
 
 
         #it applies the effects with doeeffect and curfx
-        display=doeffect(frame.copy(), curfx)
+        display=frame.copy()
 
 
 
@@ -358,13 +374,26 @@ try:
 
 
         #hand tracking time 
+        is_pinching=False
+        draw_point=None
         # this version of mediapipe makes it SOO Easier
 
 
-        if reshand.multi_hand_landmarks:
-            for idx,hand_lms in enumerate(reshand.multi_hand_landmarks):
+        
+
+
+
+
+        if res_hand.multi_hand_landmarks:
+            for idx,hand_lms in enumerate(res_hand.multi_hand_landmarks):
+                du.draw_landmarks(
+                    display,
+                    hand_lms,
+                    mh.HAND_CONNECTIONS
+                )
                 if check_fist(hand_lms):
                     paalm=calc_palm(hand_lms,w,h)# calculats and checks the palm width and height
+                    dfingertips(display, paalm, colors["lock"])
 
 
 
@@ -394,22 +423,149 @@ try:
 
                     thumb=smoothPT(thumbK,thumbR[0],thumbR[1])
                     index = smoothPT(indexK, indexR[0], indexR[1])
+                    draw_point = index
+                    distpnch=math.hypot(
+                        thumb[0]-index[0],
+                        thumb[1]-index[1]
+
+                    )
+                    is_pinching=distpnch<45
                     #colorng the fingertips :3
                     dfingertips(display,thumb,colors["gold"])
                     dfingertips(display,index,colors["neon"])
 
 
+        if res_face.multi_face_landmarks:
+
+                face_lms = res_face.multi_face_landmarks[0]
+
+                eye_l = (
+                    int(face_lms.landmark[33].x * w),
+                    int(face_lms.landmark[33].y * h)
+                )
+
+                eye_r = (
+                    int(face_lms.landmark[263].x * w),
+                    int(face_lms.landmark[263].y * h)
+                )
+
+                e_cx = (eye_l[0] + eye_r[0]) / 2
+                e_cy = (eye_l[1] + eye_r[1]) / 2
+
+                dx = eye_r[0] - eye_l[0]
+                dy = eye_r[1] - eye_l[1]
+
+                dist_eyes = math.hypot(dx, dy)
+
+                target_rot = math.degrees(math.atan2(dy, dx))
+                target_zoom = max(0.5, dist_eyes / 110)
+
+                coolglasses["position"][0] += (
+                    e_cx - coolglasses["position"][0]
+                ) * 0.4
+
+                coolglasses["position"][1] += (
+                    e_cy - coolglasses["position"][1]
+                ) * 0.4
+
+                coolglasses["rotation"] += (
+                    target_rot - coolglasses["rotation"]
+                ) * 0.4
+
+                coolglasses["zoom"] += (
+                    target_zoom - coolglasses["zoom"]
+                ) * 0.4
 
 
 
 
+    
+        if is_pinching and draw_point is not None:
+
+            # Start drawing
+            if not drawing_mask:
+                drawing_mask = True
+                mask_points = []
+
+                # Start a fresh mask
+                effect_mask[:] = 0
+
+            # Save current index finger position
+            mask_points.append(draw_point)
+
+            # Draw live preview
+            if len(mask_points) > 1:
+
+                points = np.array(
+                    mask_points,
+                    dtype=np.int32
+                )
+
+                cv2.polylines(
+                    display,
+                    [points],
+                    False,
+                    colors["gold"],
+                    2,
+                    cv2.LINE_AA
+                )
+
+        # Finish when pinch is released
+        elif was_pinching and drawing_mask:
+
+            drawing_mask = False
+
+            if len(mask_points) >= 3:
+
+                points = np.array(
+                    mask_points,
+                    dtype=np.int32
+                )
+
+                cv2.fillPoly(
+                    effect_mask,
+                    [points],
+                    255
+                )
+
+        was_pinching = is_pinching
+        if np.any(effect_mask) and curfx != 8:
+        
+                    processed = doeffect(frame.copy(), curfx)
+        
+                    cv2.copyTo(
+                        processed,
+                        effect_mask,
+                        display
+                    )
+        
+                
+        if curfx == 8:
+            draw_glasses(
+                display,
+                coolglasses["position"],
+                coolglasses["rotation"],
+                coolglasses["zoom"]
+            )
+                #fps counter / frames 
+        if res_hand.multi_hand_landmarks:
+            status = "hand found"
+        else:
+            status = "tryna find hand"
 
 
-
-        #fps counter / frames 
+        cv2.putText(
+            display,
+            status,
+            (20, 35),cv2.FONT_HERSHEY_SIMPLEX,
+            0.7,
+            colors["neon"],
+            2
+        )
         cv2.imshow(title,display)
         Key=cv2.waitKey(1)&0xFF # 0xFF 255 i did this in my it class too xD
 
+        
 
 
 
