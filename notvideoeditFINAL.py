@@ -1,6 +1,7 @@
 import math
 import time
 import cv2
+import mp_solutions_compat
 import mediapipe as mp
 import numpy as np
 
@@ -479,7 +480,7 @@ while camera.isOpened():
                 cv2.LINE_AA,
             )
 
-        # fps :3 ( depends on the camera capped at 30fps on operagx ig)
+        # fps :3 ( depends on the camera capped at 30fps on my old phone ig)
         cv2.putText(
             frame,
             f"fps: {fps}",
