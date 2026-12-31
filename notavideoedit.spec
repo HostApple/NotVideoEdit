@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = []
+datas = [('models', 'models')]
 binaries = []
 hiddenimports = ['mp_solutions_compat']
 tmp_ret = collect_all('mediapipe')

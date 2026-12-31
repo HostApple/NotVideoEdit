@@ -1,9 +1,28 @@
+import os
+import sys
 import math
 import time
 import cv2
+import numpy as np
+from pathlib import Path
+
+
+
+
+if getattr(sys, "frozen", False):
+    base_dir = Path(sys._MEIPASS)
+else:
+    base_dir = Path(__file__).resolve().parent
+
+
+models_dir=base_dir/"models"
+os.environ["MP_SOLUTIONS_COMPAT_MODELS"] = str(models_dir) # these tell the mediapipe to run on local models so it works on every pc
+
+os.environ["MP_SOLUTIONS_COMPAT_OFFLINE"] = "1"
 import mp_solutions_compat
 import mediapipe as mp
-import numpy as np
+
+
 
 
 
@@ -13,7 +32,7 @@ try:
     import mediapipe.python.solutions.hands as mh
 
     #these fallbacks should not fail because inside the venv i installed 0.10.21 of mediapipe 
-    # if it fails then its over 
+    # if it fails then its over  
     
 
 except ImportError:
